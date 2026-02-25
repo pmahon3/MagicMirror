@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Mirror - E-Ink Display Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            color: #4CAF50;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            background: #2a2a2a;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .controls button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+
+        .controls button:hover {
+            background: #45a049;
+        }
+
+        .controls button:active {
+            transform: scale(0.98);
+        }
+
+        .controls label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ccc;
+        }
+
+        .controls input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .controls select {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        .info {
+            background: #2a2a2a;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .info-item .label {
+            color: #888;
+            font-size: 0.8em;
+            margin-bottom: 5px;
+        }
+
+        .info-item .value {
+            color: #4CAF50;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .display-container {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: inline-block;
+        }
+
+        .display-frame {
+            border: 3px solid #333;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #f0f0f0;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        #display {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .status.loading {
+            background: #ff9800;
+            color: white;
+        }
+
+        .status.success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status.error {
+            background: #f44336;
+            color: white;
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .controls {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🪞 Magic Mirror Display Viewer</h1>
+        <p>Live preview of your 7.5" e-ink display (800x480)</p>
+    </div>
+
+    <div class="controls">
+        <button onclick="refreshDisplay()">🔄 Refresh Now</button>
+        <label>
+            <input type="checkbox" id="autoRefresh" checked onchange="toggleAutoRefresh()">
+            Auto-refresh
+        </label>
+        <label>
+            Interval:
+            <select id="refreshInterval" onchange="updateInterval()">
+                <option value="5">5 seconds</option>
+                <option value="10">10 seconds</option>
+                <option value="30" selected>30 seconds</option>
+                <option value="60">1 minute</option>
+                <option value="300">5 minutes</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="info">
+        <div class="info-item">
+            <div class="label">Resolution</div>
+            <div class="value">800 × 480</div>
+        </div>
+        <div class="info-item">
+            <div class="label">Display Type</div>
+            <div class="value">E-Ink</div>
+        </div>
+        <div class="info-item">
+            <div class="label">Last Updated</div>
+            <div class="value" id="lastUpdate">Never</div>
+        </div>
+        <div class="info-item">
+            <div class="label">Refresh Count</div>
+            <div class="value" id="refreshCount">0</div>
+        </div>
+    </div>
+
+    <div class="display-container">
+        <div class="display-frame">
+            <img id="display" src="" alt="E-Ink Display Preview">
+        </div>
+    </div>
+
+    <div id="status" class="status hidden"></div>
+
+    <div class="footer">
+        <p>Simulated Waveshare 7.5" Red/Black E-Paper Display</p>
+        <p>Press Refresh or enable Auto-refresh to load the latest preview</p>
+    </div>
+
+    <script>
+        let autoRefreshTimer = null;
+        let refreshCount = 0;
+        let currentImage = null;
+
+        // Image sources to check (in priority order)
+        const imageSources = [
+            'test_preview.png',           // From run.sh test
+            'preview.png',                // From run.sh preview
+            'test.png',                   // Generic test output
+        ];
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.classList.remove('hidden');
+
+            if (type === 'success' || type === 'error') {
+                setTimeout(() => {
+                    status.classList.add('hidden');
+                }, 3000);
+            }
+        }
+
+        function updateLastUpdate() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('lastUpdate').textContent = timeString;
+        }
+
+        function updateRefreshCount() {
+            refreshCount++;
+            document.getElementById('refreshCount').textContent = refreshCount;
+        }
+
+        async function findLatestImage() {
+            // Try to find the most recent test_manual_*.png file
+            // Since we can't list directory in browser, we'll try the known sources
+            for (const source of imageSources) {
+                try {
+                    const response = await fetch(source, { method: 'HEAD' });
+                    if (response.ok) {
+                        return source;
+                    }
+                } catch (e) {
+                    // Continue to next source
+                }
+            }
+
+            // Try to find timestamped files by trying recent timestamps
+            const now = new Date();
+            for (let i = 0; i < 10; i++) {
+                const timestamp = new Date(now.getTime() - i * 60000); // Check last 10 minutes
+                const dateStr = timestamp.toISOString().slice(0,10).replace(/-/g, '');
+                const timeStr = timestamp.toTimeString().slice(0,8).replace(/:/g, '');
+                const filename = `test_manual_${dateStr}_${timeStr}.png`;
+
+                try {
+                    const response = await fetch(filename, { method: 'HEAD' });
+                    if (response.ok) {
+                        return filename;
+                    }
+                } catch (e) {
+                    // Continue
+                }
+            }
+
+            return null;
+        }
+
+        async function refreshDisplay() {
+            showStatus('Loading preview...', 'loading');
+
+            try {
+                const imagePath = await findLatestImage();
+
+                if (!imagePath) {
+                    throw new Error('No preview image found. Run ./test.sh or ./run.sh preview first.');
+                }
+
+                // Add timestamp to prevent caching
+                const timestamp = new Date().getTime();
+                const imageUrl = `${imagePath}?t=${timestamp}`;
+
+                // Check if image is accessible
+                const response = await fetch(imageUrl);
+                if (!response.ok) {
+                    throw new Error('Failed to load preview image');
+                }
+
+                // Update display
+                const displayImg = document.getElementById('display');
+                displayImg.src = imageUrl;
+
+                currentImage = imagePath;
+                updateLastUpdate();
+                updateRefreshCount();
+                showStatus('✓ Display updated', 'success');
+
+            } catch (error) {
+                showStatus(`✗ ${error.message}`, 'error');
+                console.error('Refresh error:', error);
+            }
+        }
+
+        function toggleAutoRefresh() {
+            const enabled = document.getElementById('autoRefresh').checked;
+
+            if (enabled) {
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+            }
+        }
+
+        function updateInterval() {
+            if (document.getElementById('autoRefresh').checked) {
+                stopAutoRefresh();
+                startAutoRefresh();
+            }
+        }
+
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            const interval = parseInt(document.getElementById('refreshInterval').value) * 1000;
+
+            refreshDisplay(); // Immediate refresh
+            autoRefreshTimer = setInterval(refreshDisplay, interval);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+        }
+
+        // Handle image load errors
+        document.getElementById('display').addEventListener('error', function() {
+            showStatus('✗ Failed to load image. Run ./test.sh first.', 'error');
+        });
+
+        // Initial load on page load
+        window.addEventListener('load', function() {
+            if (document.getElementById('autoRefresh').checked) {
+                startAutoRefresh();
+            }
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+    </script>
+</body>
+</html>

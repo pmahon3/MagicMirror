@@ -1,0 +1,17 @@
+# Google API dependencies
+google-api-python-client==2.108.0
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.0
+
+# Image processing
+Pillow==10.1.0
+
+# QR code generation
+qrcode[pil]==7.4.2
+
+# Configuration
+PyYAML==6.0.1
+
+# Waveshare e-Paper library
+# Note: Install separately from https://github.com/waveshare/e-Paper
+# or copy the waveshare_epd directory to your project

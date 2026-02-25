@@ -1,0 +1,23 @@
+[Unit]
+Description=Magic Mirror E-Ink Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/MagicMirror
+ExecStart=/usr/bin/python3 -m mirror.main --config /home/pi/MagicMirror/config.yaml
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/pi/MagicMirror
+
+[Install]
+WantedBy=multi-user.target

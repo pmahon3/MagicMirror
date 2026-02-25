@@ -1,0 +1,12 @@
+[Unit]
+Description=Magic Mirror Update Timer
+Requires=magic-mirror.service
+
+[Timer]
+# Run every 30 minutes
+OnBootSec=1min
+OnUnitActiveSec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
